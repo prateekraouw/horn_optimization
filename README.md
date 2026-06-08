@@ -53,13 +53,6 @@ Install the Python dependencies into your preferred environment:
 python -m pip install numpy pandas scipy optuna
 ```
 
-The default FLUKA paths in the current workflow are:
-
-```text
-FLUPRO=/home/prateek/muon/fluka
-build Makefile FLUKA=/home/prateek/muon/fluka
-build Makefile FLUKABIN=/opt/FLUKA_CERN/fluka4-4.0/bin
-```
 
 Adjust these paths in your environment or in `build/Makefile` if your FLUKA
 installation lives somewhere else.
@@ -126,10 +119,3 @@ beam quality and invalid FLUKA runs.
 3. Launch a larger study with SQLite storage so it can be resumed.
 4. Inspect the generated CSV log and best trial parameters.
 5. Re-run selected designs from their generated trial input decks as needed.
-
-## License
-
-No license has been specified yet. Treat this repository as private research
-software unless a license is added.
-# horn_optimization
-# horn_optimization
