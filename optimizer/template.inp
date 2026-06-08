@@ -1,0 +1,167 @@
+TITLE
+Cooling Demonstrator target simulation
+DEFAULTS                                                              PRECISIO
+BEAM            -8.0       0.0       0.0    -0.471    -0.471          PROTON
+BEAMPOS      0.0      0.0      19.0       0.0       0.0
+*BEAMAXES   0.9961947       0.0 0.0871557-0.0871557       0.0 0.9961947
+MGNFIELD        30.0      0.05      0.05       0.0       0.0       0.0
+FREE
+GEOBEGIN   ,  ,  ,  ,  ,  ,  , COMBNAME
+0,0,
+RPP BLKBODY    -2000.0 2000.0 -2000.0 2000.0 -4500.0 4500.0
+* World World
+RPP B000001    -1500.0 1500.0 -1500.0 1500.0 -4000.0 4000.0
+* ==============================================================================
+* === TARGET - Transform T0008 ====================================
+* ==============================================================================
+$start_transform T0008
+ZCC B000801    0 0 0.60000000
+$end_transform
+$start_transform T0008
+XYP B000802    -4.0
+$end_transform
+$start_transform T0008
+XYP B000803    6.0
+$end_transform
+* --- Longitudinal Planes (Local Z) ---
+$start_transform T0002
+* Neck Start Plane (Local Z = 20.0)
+XYP B000202    -25.0
+$end_transform
+$start_transform T0002
+* Neck End / Horn Start Plane (Local Z = 45.0)
+XYP B000205    0.0
+$end_transform
+$start_transform T0002
+* Horn 1 End Plane (local Z from optimizer)
+XYP B000203    {H1_END_Z}
+$end_transform
+* --- NECK REGION (Local Z = 20 to 45) ---
+{NECK_GEOMETRY}
+*///////////BO Changeable Parameters//////////
+*-----------------------
+*Outer Cylinder
+*-----------------------
+$start_transform T0002
+* Outer Bounding Cylinder for Horn 1
+ZCC H1OUTZCC   0.0 0.0 {H1OUTZCC_RADIUS}
+$end_transform
+{HORN_GEOMETRY}
+* === HORN 1 ARGON REGION (T0005) ===
+* Uses same coordinate frame as T0002
+$start_transform T0005
+* Argon Outer Boundary (Matches H1OUTZCC bound)
+ZCC B000501    0 0 {H1OUTZCC_RADIUS}
+$end_transform
+$start_transform T0005
+* Argon Start (Matches Neck Start Z = 20.0)
+XYP B000502    {ARGON_START_Z}
+$end_transform
+$start_transform T0005
+* Argon End (1 cm downstream of horn end)
+XYP B000503    {ARGON_END_Z}
+$end_transform
+* === APERTURE 1 (10 cm downstream of Horn 1 end) - T0009 ===
+* Uses same coordinate frame as T0002
+$start_transform T0009
+ZCC B000901    0 0 {H1OUTZCC_RADIUS}
+$end_transform
+$start_transform T0009
+* Start Plane (thin slice, local to T0009)
+XYP B000902    {SCORING_Z_MINUS}
+$end_transform
+$start_transform T0009
+* End Plane (Thin slice)
+XYP B000903    {SCORING_Z_PLUS}
+$end_transform
+* === AP0 WALL / OUTPUT WINDOW ===
+RPP AP0WALL    -100.0 100.0 -100.0 100.0 {AP0_Z_MINUS} {AP0_Z_PLUS}
+ZCC AP0WIN     {AP0_X_CENTER} 0.0 {AP0_RADIUS}
+*//////////END of BO Changebale Parameters/////////////////////
+END
+* Aluminum conductor neck (z=20 to 45)
+R0002        5 | +B000206 -B000204 -B000202 +B000205
+* --- Horn 1 Aluminum Region Boolean ---
+{R0003_REGION}
+* Argon: between neck outer radius and outer conductor, excluding target and horn aluminum
+R0005        5 | +B000501 +B000503 -B000502
+               -(+B000206 -B000202 +B000205)
+{H1O_EXCLUSIONS}
+* Aperture 1
+R0009        5 | +B000901 +B000903 -B000902
+* Target
+R0008        5 | +B000801 +B000803 -B000802
+* Black hole
+BLKHOLE      5 | +BLKBODY -(+B000001)
+* World Air Region
+R0000        5 | +B000001
+               -(+B000501 +B000503 -B000502)
+               -(+B000901 +B000903 -B000902)
+               -(+AP0WALL)
+               -(+B000801 +B000803 -B000802)
+* Inner Air Horn 1 Neck and Cones:
+REG1         5 | +B000204 -B000202 +B000802
+               | +B000204 -B000802 +B000803 -B000801
+               | +B000204 -B000803 +B000205
+{REG1_H1I_TERMS}
+* AP0 wall and output window
+R0010        5 | +AP0WALL -AP0WIN
+R0011        5 | +AP0WALL +AP0WIN
+END
+GEOEND
+FREE
+*...+....1....+....2....+....3....+....4....+....5....+....6....+....7....+...
+MATERIAL  , 7.0, , 0.001165,  , , ,NITROGEN
+MATERIAL  , 8.0, , 0.001332,  , , ,OXYGEN
+MATERIAL  , , , 0.001205,  , , ,AIR
+COMPOUND  , -0.76, NITROGEN, -0.24, OXYGEN,  , ,AIR
+MATERIAL  , 18.0, , 0.001662,  , , ,ARGON
+MATERIAL  , 13.0, , 2.7,  , , ,ALUMINUM
+MATERIAL  , 6.0, , 2.0,  , , ,CARBON
+MATERIAL  , 6.0, , 1.8,  , , ,GRAPHITE
+MATERIAL  , 74.0, , 19.3,  , , ,TUNGSTEN
+LOW-MAT   , GRAPHITE, 6.0, -3, 296,  , ,CARBON
+ASSIGNMA  , ARGON, R0005, , , 1.
+ASSIGNMA  , ALUMINUM, R0002
+ASSIGNMA  , ALUMINUM, R0003
+ASSIGNMA  , TUNGSTEN, R0008
+ASSIGNMA  , AIR, R0009
+ASSIGNMA  , TUNGSTEN, R0010
+ASSIGNMA  , AIR, R0011
+ASSIGNMA  , BLCKHOLE, BLKHOLE
+ASSIGNMA  , AIR, R0000
+ASSIGNMA  , AIR, REG1
+ROT-DEFI  , 2000.0, 0.0, 0.0, 0.0, 0.0, 45.0, T0001
+ROT-DEFI  , 2001.0, 90.0, 3.0, 0.0, 0.0, 0.0, T0001
+ROT-DEFI  , 3000.0, 0.0, 0.0, 0.0, 0.0, 45.0, T0002
+ROT-DEFI  , 3001.0, 90.0, 3.0, 0.0, 0.0, 0.0, T0002
+ROT-DEFI  , 4000.0, 0.0, 0.0, 0.0, 0.0, 0.0, T0005
+ROT-DEFI  , 4001.0, 90.0, 3.0, 0.0, 0.0, 0.0, T0005
+ROT-DEFI  , 6000.0, 0.0, 0.0, 1.0, 0.0, 25.1, T0008
+ROT-DEFI  , 7000.0, 0.0, 0.0, 0.0, 0.0, {T0009_Z}, T0009
+ROT-DEFI  , 7001.0, 90.0, 3.0, 0.0, 0.0, 0.0, T0009
+PHYSICS   , 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0, PEATHRES
+PHYSICS   , 3.0,  , , , , ,EVAPORAT
+THRESHOL  , , , 0.0, 0.0, , 0.0
+PHYSICS   , 1.0,  , , , , ,COALESCE
+PHYSICS   , 1.0, 0.001, 0.15, 2.0, 2.0, 3.0, IONSPLIT
+IONTRANS  , HEAVYION
+SCORE     , ENERGY
+* USERDUMP activates MGDRAW/BXDRAW callbacks for AP0 scoring.
+* Custom mgdraw.f disables binary dump and trajectory CSV output.
+USERDUMP  , 100.0, 40.0, 0.0,  , , ,nodump
+*
+* Open Horn 1 file on Unit 41
+OPEN      , 41.0,  , , , , ,UNKNOWN
+horn1.txt
+*
+* Open Horn 2 file on Unit 42
+OPEN      , 42.0,  , , , , ,UNKNOWN
+horn2.txt
+OPEN      , 43.0,  , , , , ,UNKNOWN
+target.txt
+OPEN      , 44.0,  , , , , ,UNKNOWN
+ap0window.txt
+RANDOMIZ  , 1.0, 1.0
+START     , {PRIMARIES}
+STOP
